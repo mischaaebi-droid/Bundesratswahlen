@@ -176,6 +176,10 @@ img.avatar{object-fit:cover;object-position:center 27%;border-radius:50%;backgro
  #table #mobileClose{width:45px;margin-left:8px}
  #table .mobile-vote-label strong,#table .mobile-vote-label .mobile-recipient strong{font-size:12px}
 }
+/* Final mobile touch refinements. */
+@media(max-width:600px){
+ #table #mobileClose{padding-left:7px;padding-right:0}
+}
 </style></head><body><main><div class="eyebrow">Interaktiv · Simulation</div><h1>Bundesratswahlen: Spielen Sie den heimlichen Strippenzieher</h1><p class="lead">Spielen Sie die Bundesratswahl nach den geltenden Wahlregeln durch. Tippen Sie auf die Zahlenfelder und versuchen Sie, Ihren Favoriten ins Ziel zu bringen.</p><div class="top"><strong id="round"></strong><button class="link" id="add">+ Kandidatur</button></div><form class="extra" id="extra"><input id="newname" aria-label="Name der zusätzlichen Kandidatur" placeholder="Name" maxlength="60"><button class="primary" type="submit">Hinzufügen</button></form><div id="result" class="result" hidden aria-live="polite"></div><div id="editorParking" hidden><section class="mobile-editor" id="mobileEditor" hidden aria-label="Stimmen einstellen"><div class="mobile-controls"><label for="mobileValue" class="mobile-vote-label"><strong id="mobileLabel">SVP-Stimmen</strong><span class="mobile-recipient">für <strong id="mobileCandidate">Aeschi</strong></span></label><button type="button" class="step" id="mobileMinus" data-delta="-1" aria-label="Eine Stimme weniger">−</button><div class="mobile-current"><input id="mobileValue" type="text" inputmode="numeric" maxlength="2" value="0" aria-label="Stimmen"></div><button type="button" class="step" id="mobilePlus" data-delta="1" aria-label="Eine Stimme mehr">+</button><button type="button" id="mobileClose" aria-label="Eingabe schliessen"><span aria-hidden="true">×</span><small>Schliessen</small></button></div></section></div><div class="matrix"><table id="table" aria-label="Stimmen nach Fraktion"></table></div><div class="actions"><button class="primary" id="vote">Wahlgang auswerten</button><button class="secondary" id="reset">Neustart</button></div><div id="history" class="history"></div></main><script>
 const G=[['SVP',73,'#4c8a3e'],['FDP',39,'#3571b3'],['Mitte',46,'#d7862b'],['GLP',12,'#4c8a3e'],['SP',48,'#ff0100'],['Grüne',26,'#83b547'],['Fraktionslos',2,'#888b88']];const base=[{id:'a',name:'Thomas Aeschi',short:'Aeschi',note:'SVP · offizielles Ticket',color:'#385c73',hair:0},{id:'g',name:'Michael Graber',short:'Graber',note:'SVP · offizielles Ticket',color:'#8c6747',hair:1},{id:'s',name:'Pierre Alain Schnegg',short:'Schnegg',note:'SVP · nicht offiziell nominiert',color:'#59776a',hair:0},{id:'k',name:'Delphine Klopfenstein Broggini',short:'Klopfenstein',note:'Grüne · offizielle Kandidatur',color:'#7b547c',hair:2}];const B={id:'blank',name:'Leere und ungültige Wahlzettel',short:'Leer/ungültig',color:'#a1a6a4',note:'Nicht gültig für das Mehr'};let C,R,round,done,records,serial,msg;const $=id=>document.getElementById(id),sum=a=>a.reduce((x,y)=>x+y,0),active=()=>[B,...C.filter(c=>!c.out)],esc=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const portraits={s:"img/schnegg.jpg",a:'img/2758_aeschi_thomas.jpg',g:'img/3216_graber_michael.jpg',k:'img/3164_klopfenstein_broggini_delphine.jpg'};
@@ -203,7 +207,7 @@ $('vote').onclick=()=>{let s=state();if(done||!s.valid||s.totals.blank===246)ret
 
 let mobileRow=-1,mobileId='';
 function closeMobile(){stopHold();mobileRow=-1;mobileId='';const editor=$('mobileEditor');editor.hidden=true;$('editorParking').appendChild(editor);$('table').querySelector('.mobile-editor-row')?.remove();$('table').querySelectorAll('.mobile-cell[aria-pressed=true]').forEach(b=>b.setAttribute('aria-pressed','false'));}
-function placeMobile(b){const row=b.closest('tr');let tr=$('table').querySelector('.mobile-editor-row');if(!tr){tr=document.createElement('tr');tr.className='mobile-editor-row';const td=document.createElement('td');td.colSpan=active().length;tr.appendChild(td);td.appendChild($('mobileEditor'));}if(row.nextElementSibling!==tr)row.after(tr);}
+function placeMobile(b){const row=b.closest('tr');let tr=$('table').querySelector('.mobile-editor-row');if(!tr){tr=document.createElement('tr');tr.className='mobile-editor-row';const td=document.createElement('td');td.colSpan=active().length+1;tr.appendChild(td);td.appendChild($('mobileEditor'));}if(row.nextElementSibling!==tr)row.after(tr);}
 function syncMobile(){
  const el=$('mobileValue'),c=candidates().find(c=>c.id===mobileId);
  $('mobileEditor').hidden=done||!c;
@@ -215,7 +219,7 @@ function syncMobile(){
  el.setAttribute('aria-label',G[mobileRow][0]+' · '+c.name+' Stimmen');
  if(document.activeElement!==el)el.value=String(v);
 
- $('mobileMinus').disabled=done||v===0;$('mobilePlus').disabled=done||v>=limit(mobileRow,mobileId);
+ $('mobileMinus').disabled=done;$('mobilePlus').disabled=done||v>=limit(mobileRow,mobileId);
 }
 function mobileSet(n,keepEmpty=false){
  if(done||!candidates().some(c=>c.id===mobileId))return;
