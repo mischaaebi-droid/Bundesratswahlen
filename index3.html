@@ -338,7 +338,90 @@ img.avatar{object-fit:cover;object-position:center 27%;border-radius:50%;backgro
 #table .outcome .number{font-family:Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums}
 #table tbody th[scope="row"] small{font-size:inherit;font-weight:inherit}
 .actions #vote,.actions #reset{align-self:stretch;min-height:44px;line-height:1.2;display:flex;align-items:center;justify-content:center}
-</style></head><body><main><div id="gamePage"><h1>Simulieren Sie die Bundesratswahlen</h1><p class="lead">Tippen Sie auf die Zahlenfelder und verteilen Sie die Stimmen. Jede Fraktion hat so viele Stimmen, wie sie Sitze im Parlament hat. Nicht vergebene Stimmen zählen als leere Wahlzettel und senken das absolute Mehr.</p><div class="top"><strong id="round"></strong><div class="candidate-actions"><button type="button" class="link" id="undoRemove" hidden>Rückgängig</button><button class="link" id="add">+ Kandidatur</button></div></div><form class="extra" id="extra"><input id="newname" aria-label="Name der zusätzlichen Kandidatur" placeholder="Name" maxlength="60"><button class="primary" type="submit">Hinzufügen</button></form><div id="result" class="result" hidden aria-live="polite"></div><div id="editorParking" hidden><section class="mobile-editor" id="mobileEditor" hidden aria-label="Stimmen einstellen"><div class="mobile-controls"><label for="mobileValue" class="mobile-vote-label"><strong id="mobileLabel">SVP-Stimmen</strong><span class="mobile-recipient">für <strong id="mobileCandidate">Aeschi</strong></span></label><button type="button" class="step" id="mobileMinus" data-delta="-1" aria-label="Eine Stimme weniger">−</button><div class="mobile-current"><input id="mobileValue" type="text" inputmode="numeric" maxlength="2" value="0" aria-label="Stimmen"></div><button type="button" class="step" id="mobilePlus" data-delta="1" aria-label="Eine Stimme mehr">+</button><button type="button" id="mobileClose" aria-label="Eingabe schliessen"><span aria-hidden="true">×</span><small>Schliessen</small></button></div><div id="mobileWarning" class="vote-warning" role="status" hidden></div></section></div><div id="desktopWarning" class="vote-warning" role="status" hidden></div><div class="matrix"><table id="table" aria-label="Stimmen nach Fraktion"></table></div><div id="majorHelp" hidden role="status"></div><div class="actions"><button type="button" id="majorInfo" aria-label="Absolutes Mehr erklären" aria-expanded="false" aria-controls="majorHelp">?</button><button class="primary" id="vote">Wahlgang abschliessen</button><button class="secondary" id="reset">Neustart</button></div></div><section id="winnerPage" hidden aria-labelledby="winnerTitle"><h2 class="simulation-result-title">Resultat der Simulation</h2><div id="winnerReport"></div><h1 id="winnerTitle" tabindex="-1"></h1><div id="winnerPortrait" aria-hidden="true"></div><p id="winnerCongratulations"></p><button type="button" class="winner-restart" id="winnerReset">Neustart</button></section></main><script>
+/* Einheitliche Schrift auf der Resultatseite. */
+#winnerPage .simulation-result-title,#winnerPage #winnerTitle,#winnerReport h2{font-family:Arial,Helvetica,sans-serif}
+#resultHeading:focus{outline:none}
+@media(max-width:600px){html,body{overflow-anchor:none}}
+
+/* Klarer Abschluss der mobilen Stimmeneingabe und lesbare Wahlregeln. */
+#majorHelp p{margin:0 0 10px}
+#majorHelp ul{margin:6px 0 0;padding-left:19px}
+#majorHelp li{margin:0 0 5px}
+#majorHelp li:last-child{margin-bottom:0}
+@media(max-width:600px){
+ #table .mobile-controls{grid-template-columns:minmax(0,1fr) 44px 39px 44px 92px}
+ #table #mobileClose{width:60px;margin-left:0;padding-left:6px;height:54px;gap:0;border-left:1px solid #b98b82}
+ #table #mobileClose span{font-size:36px;font-weight:700;line-height:.95}
+ #table #mobileClose small{font-size:12px;font-weight:700;line-height:1.2}
+ #table .mobile-vote-label .mobile-recipient{font-size:13px;font-weight:700;color:#643d38}
+}
+@media(max-width:370px){
+ #table .mobile-controls{grid-template-columns:minmax(0,1fr) 42px 34px 42px 76px}
+ #table #mobileClose{width:58px;padding-left:4px}
+ #table .mobile-vote-label .mobile-recipient{font-size:12px}
+}
+
+/* Mobile: full-cell touch target and a clear result scroll offset. */
+@media(max-width:600px){
+ #table tbody td:has(>.mobile-cell),#table .mobile-cell{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+ #table .mobile-current input{font-family:Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums}
+ #winnerPage{scroll-margin-top:88px}
+}
+/* Feedback for automatic vote transfers; no change to table dimensions. */
+#table .pct.transfer-flash,#table .mobile-cell.transfer-flash:not([aria-pressed=true]){background:#f8e2bf;border-color:#c39a58;color:#62451e}
+#table .transfer-flash input{color:#62451e}
+#table .live td.outcome.success{background:#edf5ee;box-shadow:inset 0 0 0 1px #93b69c}
+#table .success .outcome-label{font-weight:700;overflow-wrap:anywhere}
+#table .success .outcome-label .major-check{font-size:15px;line-height:1}
+#table .desktop-transfer-row td{padding:3px 0 6px}
+#table .desktop-transfer-row .vote-warning{margin:0}
+#mobileTransfer[hidden],#desktopTransfer[hidden]{display:none!important}
+
+/* Ruhiger Ergebnisstreifen: einheitliche Abstände und flache Farbfelder. */
+#table tfoot .result-separator td{height:8px;padding:0;border:0;background:#fff}
+#table tfoot .live th.summarykey,#table tfoot .live td.outcome{padding:8px 2px 0;vertical-align:top;background:#fff;border-top:1px solid #626866;border-bottom:0;box-shadow:none;color:#222}
+#table tfoot .live th.summarykey{padding-left:0}
+#table tfoot .live td.outcome:last-child{padding-right:0}
+#table tfoot .majorcard,#table tfoot .outcome-card{height:104px;min-height:0;border:0;border-radius:3px;padding:8px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#eef1f2}
+#table tfoot .majorcard{color:#36566c}
+#table tfoot .majorcard .major-info{border:0;padding:0;margin:0;font-weight:400}
+#table tfoot .majorcard #major{font-size:25px;line-height:1}
+#table tfoot .outcome-card{background:#f5f1e9;gap:3px}
+#table tfoot .outcome-card .number{margin:0;line-height:1.05}
+#table tfoot .outcome-label{background:transparent;min-height:0;padding:0;border-radius:0;line-height:1.15}
+#table tfoot .idle .outcome-card{background:#f3f3f1}
+#table tfoot .success .outcome-card{background:#e4f0e6}
+#table tfoot .success .outcome-label .major-check{font-size:14px}
+@media(max-width:600px){
+ #table tfoot .result-separator td{height:6px}
+ #table tfoot .live th.summarykey,#table tfoot .live td.outcome{padding-top:6px;padding-left:1px;padding-right:1px}
+ #table tfoot .live th.summarykey{padding-left:0}
+ #table tfoot .majorcard,#table tfoot .outcome-card{height:100px;padding:6px 2px}
+ #table tfoot .majorcard #major{font-size:23px}
+}
+
+/* Zweigeteilte Ergebnisfelder: neutrales Total, farbiger Wahlstatus. */
+#table tfoot .live td.outcome.success{background:#fff;box-shadow:none}
+#table tfoot .outcome-card,
+#table tfoot .idle .outcome-card,
+#table tfoot .success .outcome-card{
+ display:grid;grid-template-rows:42% 58%;gap:0;padding:0;
+ background:#f3f3f1;overflow:hidden;border-radius:3px;
+}
+#table tfoot .outcome-card .number{
+ display:flex;align-items:center;justify-content:center;
+ width:100%;height:100%;margin:0;background:#f3f3f1;color:#222;
+}
+#table tfoot .outcome-card .outcome-label{
+ width:100%;height:100%;min-height:0;gap:0;padding:3px 1px;
+ border-top:1px solid #ded6c9;background:#f5eee1;
+}
+#table tfoot .idle .outcome-card .outcome-label{background:#f3f3f1;border-color:#dedfda}
+#table tfoot .success .outcome-card .outcome-label{background:#e4f0e6;border-color:#b9d0bf}
+#table tfoot .success .outcome-card{
+ outline:1px solid #93b69c;outline-offset:-1px;
+}
+</style></head><body><main><div id="gamePage"><h1>Simulieren Sie die Bundesratswahlen</h1><p class="lead">Tippen Sie auf die Zahlenfelder und verteilen Sie die Stimmen. Das Tool lässt pro Fraktion nur so viele Stimmen zu, wie sie Sitze hat. Nicht vergebene zählen als leere Wahlzettel. Sie senken das absolute Mehr.</p><div class="top"><strong id="round"></strong><div class="candidate-actions"><button type="button" class="link" id="undoRemove" hidden>Rückgängig</button><button class="link" id="add">+ Kandidatur</button></div></div><form class="extra" id="extra"><input id="newname" aria-label="Name der zusätzlichen Kandidatur" placeholder="Name" maxlength="60"><button class="primary" type="submit">Hinzufügen</button></form><div id="result" class="result" hidden aria-live="polite"></div><div id="editorParking" hidden><section class="mobile-editor" id="mobileEditor" hidden aria-label="Stimmen einstellen"><div class="mobile-controls"><label for="mobileValue" class="mobile-vote-label"><strong id="mobileLabel">SVP-Stimmen</strong><span class="mobile-recipient">für <strong id="mobileCandidate">Aeschi</strong></span></label><button type="button" class="step" id="mobileMinus" data-delta="-1" aria-label="Eine Stimme weniger">−</button><div class="mobile-current"><input id="mobileValue" type="text" inputmode="numeric" maxlength="2" value="0" aria-label="Stimmen"></div><button type="button" class="step" id="mobilePlus" data-delta="1" aria-label="Eine Stimme mehr">+</button><button type="button" id="mobileClose" aria-label="Stimmeneingabe abschliessen"><span aria-hidden="true">✓</span><small>Fertig</small></button></div><div id="mobileTransfer" class="vote-warning" role="status" hidden></div><div id="mobileWarning" class="vote-warning" role="status" hidden></div></section></div><div id="desktopTransfer" class="vote-warning" role="status" hidden></div><div id="desktopWarning" class="vote-warning" role="status" hidden></div><div class="matrix"><table id="table" aria-label="Stimmen nach Fraktion"></table></div><div class="actions"><button type="button" id="majorInfo" aria-label="Absolutes Mehr erklären" aria-expanded="false" aria-controls="majorHelp">?</button><button class="primary" id="vote">Wahlgang abschliessen</button><button class="secondary" id="reset">Neustart</button></div><div id="majorHelp" hidden role="status"></div></div><section id="winnerPage" hidden aria-labelledby="winnerTitle"><h2 class="simulation-result-title" id="resultHeading" tabindex="-1">Resultat der Simulation</h2><div id="winnerReport"></div><h1 id="winnerTitle" tabindex="-1"></h1><div id="winnerPortrait" aria-hidden="true"></div><p id="winnerCongratulations"></p><button type="button" class="winner-restart" id="winnerReset">Neustart</button></section></main><script>
 const G=[['SVP',73,'#4c8a3e'],['FDP',39,'#3571b3'],['Mitte',46,'#d7862b'],['GLP',12,'#4c8a3e'],['SP',48,'#ff0100'],['Grüne',26,'#83b547'],['Fraktionslos',2,'#888b88']];const base=[{id:'a',name:'Thomas Aeschi',short:'Aeschi',note:'SVP · offizielles Ticket',color:'#385c73',hair:0},{id:'s',name:'Pierre Alain Schnegg',short:'Schnegg',note:'SVP · nicht offiziell nominiert',color:'#59776a',hair:0},{id:'k',name:'Delphine Klopfenstein Broggini',short:'Klopfenstein',note:'Grüne · offizielle Kandidatur',color:'#7b547c',hair:2},{id:'am',name:'Céline Amaudruz',short:'Amaudruz',note:'SVP · nicht offiziell nominiert',color:'#755d67',hair:2}];const B={id:'blank',name:'Leere und ungültige Wahlzettel',short:'Leer/ungültig',color:'#a1a6a4',note:'Nicht gültig für das Mehr'};let C,R,round,done,records,serial,msg,removedStack=[];const $=id=>document.getElementById(id),sum=a=>a.reduce((x,y)=>x+y,0),active=()=>[B,...C.filter(c=>!c.out&&!c.removed)],esc=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const portraits={am:'img/2796_amaudruz_céline.jpg',s:"img/schnegg.jpg",a:'img/2758_aeschi_thomas.jpg',g:'img/3216_graber_michael.jpg',k:'img/3164_klopfenstein_broggini_delphine.jpg'};
 function avatar(c){if(portraits[c.id])return `<img class="avatar" src="${portraits[c.id]}" alt="" onerror="this.outerHTML=avatar({...C.find(x=>x.id==='${c.id}'),id:'fallback'})">`;if(c.id==='blank')return '<svg class="avatar" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#e9ebe7"/><rect x="17" y="18" width="30" height="31" rx="2" fill="white" stroke="#929b98"/><path d="M23 27h18M23 33h18M23 39h12" stroke="#c0c7c4" stroke-width="2"/></svg>';return `<svg class="avatar" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="${c.color}" opacity=".13"/>${c.hair===2?'<path d="M17 42V24a15 15 0 0 1 30 0v18" fill="#51443d"/>':''}<path d="M8 59q2-17 20-20h8q18 3 20 20" fill="${c.color}"/><path d="M26 39l6 12 6-12" fill="#f5f3ed"/><rect x="27" y="32" width="10" height="12" rx="4" fill="#cba98f"/><ellipse cx="32" cy="25" rx="12" ry="15" fill="#dfbda3"/>${c.hair===0?'<path d="M20 23q-4-17 13-16 15 1 11 15l-5-9-17 5z" fill="#695d54"/>':c.hair===1?'<path d="M20 22q-2-17 12-16 13 0 12 15l-6-8-15 5z" fill="#473e36"/>':'<path d="M19 26q-4-19 13-19 16 0 13 18l-8-13-15 8z" fill="#51443d"/>'}<circle cx="28" cy="25" r="1.3" fill="#493b34"/><circle cx="36" cy="25" r="1.3" fill="#493b34"/><path d="M29 32q3 2 6 0" fill="none" stroke="#956d60" stroke-linecap="round"/></svg>`}
@@ -349,30 +432,33 @@ function state(){let valid=R.every((r,i)=>votesum(r)<=G[i][1]),totals=Object.fro
 function limit(i,id){return G[i][1]}
 function setVote(el,n,keepEmpty=false){
  const i=+el.dataset.row,id=el.dataset.id,r=R[i],old=r[id]||0,requested=Math.max(0,Math.floor(Number(n)||0)),v=Math.min(G[i][1],requested);
- let excess=Math.max(0,v-old-(G[i][1]-votesum(r)));
- while(excess>0){const donor=candidates().filter(c=>c.id!==id&&(r[c.id]||0)>0).sort((a,b)=>(r[b.id]||0)-(r[a.id]||0))[0];if(!donor)break;r[donor.id]--;excess--;}
+ const holders=candidates().filter(c=>(r[c.id]||0)>0).map(c=>c.short);
+ let excess=Math.max(0,v-old-(G[i][1]-votesum(r))),transfers=new Map();
+ if(transferState&&(transferState.row!==i||transferState.id!==id||v<old))clearTransfer();
+ while(excess>0){const donor=candidates().filter(c=>c.id!==id&&(r[c.id]||0)>0).sort((a,b)=>(r[b.id]||0)-(r[a.id]||0))[0];if(!donor)break;r[donor.id]--;excess--;transfers.set(donor.id,(transfers.get(donor.id)||0)+1);}
  r[id]=v;
  $('table').querySelectorAll('input[data-row="'+i+'"]').forEach(input=>{if(input!==el)input.value=String(r[input.dataset.id]||0)});
  if(!keepEmpty||el.value!=='')el.value=String(v);update();
- if(requested>G[i][1]||(v>old&&v===G[i][1]))showWarning(i,mobileId===id&&mobileRow===i&&matchMedia('(max-width:600px)').matches);
+ if(transfers.size)showTransfer(i,id,transfers,holders);
+ else if(requested>G[i][1]||(v>old&&v===G[i][1]))showWarning(i,mobileId===id&&mobileRow===i&&matchMedia('(max-width:600px)').matches);
 }
 let holdTimer=null,holdButton=null,holdStart=0;
 function stopHold(){clearTimeout(holdTimer);holdTimer=null;holdButton=null}
 window.addEventListener('blur',stopHold);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopHold()});window.addEventListener('pointerup',stopHold);window.addEventListener('pointercancel',stopHold);
 function bindStep(btn,el){
- const step=()=>{if(done||btn.disabled||!btn.isConnected)return false;if(Number(btn.dataset.delta)>0&&btn.dataset.full==='true'){showWarning(+el.dataset.row,false);return false}setVote(el,(R[+el.dataset.row][el.dataset.id]||0)+Number(btn.dataset.delta));if(Number(btn.dataset.delta)>0&&btn.dataset.full==='true'){showWarning(+el.dataset.row,false);return false}return !btn.disabled};
+ const step=()=>{if(done||btn.disabled||!btn.isConnected)return false;if(Number(btn.dataset.delta)>0&&btn.dataset.full==='true'){showWarning(+el.dataset.row,false);return false}setVote(el,(R[+el.dataset.row][el.dataset.id]||0)+Number(btn.dataset.delta));if(Number(btn.dataset.delta)>0&&btn.dataset.full==='true')return false;return !btn.disabled};
  btn.addEventListener('pointerdown',e=>{if(e.button!==0||btn.disabled)return;e.preventDefault();stopHold();holdButton=btn;holdStart=performance.now();try{btn.setPointerCapture(e.pointerId)}catch{};if(!step()){stopHold();return}const repeat=()=>{if(holdButton!==btn||!step()){stopHold();return}holdTimer=setTimeout(repeat,performance.now()-holdStart>1100?45:85)};holdTimer=setTimeout(repeat,350)});
  btn.addEventListener('lostpointercapture',()=>{if(holdButton===btn)stopHold()});
  btn.addEventListener('contextmenu',e=>e.preventDefault());
  btn.addEventListener('click',e=>{if(e.detail===0&&!holdButton)step()});
 }
-function render(){clearWarning();closeMajorHelp();stopHold();closeMobile();let a=active();$('round').textContent=done?'Wahl beendet':round+'. Wahlgang';$('table').dataset.count=a.length-1;$('table').style.minWidth=a.length>7?(48*(a.length-1)+94)+'px':'';$('table').innerHTML='<thead><tr><th>Fraktion</th>'+a.map(c=>`<th scope="col" title="${esc(c.name)}">${c.id==='blank'?avatar(c):`<div class="candidate-head">${avatar(c)}${!done&&a.length>2?`<button type="button" class="remove-candidate" data-remove="${esc(c.id)}" aria-label="${esc(c.name+' aus der Simulation entfernen')}" title="${esc(c.name+' entfernen')}">×</button>`:''}</div>`}${c.id==='blank'?'<span class="ballot-label">Leer /<br>ungültig</span>':(c.id==='k'?'<span class="desktop-party">Klopfen<wbr>stein</span><span class="mobile-party candidate-break">Klopfen<wbr>stein</span>':esc(c.short))}<span class="party">${c.id==='blank'?'':c.id==='s'?'SVP':c.id==='a'||c.id==='g'||c.id==='am'?'SVP':c.id==='k'?'Grüne':'Wild'}</span></th>`).join('')+'</tr></thead><tbody>'+G.map(([name,n,color],i)=>`<tr><th scope="row" style="--party:${color};--party-bg:${['#d2e2cf','#ccdcec','#f5e1ca','#d2e2cf','#ffc0bf','#e0ecd1','#e9eae8'][i]}">${name==='Fraktionslos'?'<span class="desktop-party">Fraktionsl.</span><span class="mobile-party" aria-label="Fraktionslos">Ohne Fr.</span>':name}<small>${n} Sitze</small></th>${a.map(c=>c.id==='blank'?`<td class="blank" id="blank${i}"></td>`:`<td><div class="pct"><button type="button" class="step" data-delta="-1" aria-label="${esc(name+' '+c.name+' eine Stimme weniger')}">−</button><input type="text" inputmode="numeric" maxlength="2" aria-label="${esc(name+' '+c.name+' Stimmen')}" data-row="${i}" data-id="${c.id}" value="${R[i][c.id]||0}" ${done?'disabled':''}><button type="button" class="step" data-delta="1" aria-label="${esc(name+' '+c.name+' eine Stimme mehr')}">+</button></div><button type="button" class="mobile-cell" data-row="${i}" data-id="${c.id}" aria-label="${esc(name+' · '+c.name+' Stimmen einstellen')}" aria-pressed="false" ${done?'disabled':''}>${R[i][c.id]||0}</button></td>`).join('')}</tr>`).join('')+'</tbody><tfoot><tr class="live"><th colspan="2" class="summarykey"><div class="majorcard"><div class="major-info"><span id="validCount">0 gültige Stimmen</span></div><span>Absolutes Mehr</span><strong id="major">–</strong></div></th>'+a.filter(c=>c.id!=='blank').map(c=>`<td id="total-${c.id}"></td>`).join('')+'</tr></tfoot>';$('table').querySelectorAll('.pct').forEach(box=>{let el=box.querySelector('input');el.addEventListener('focus',()=>el.select());el.addEventListener('input',()=>{el.value=el.value.replace(/[^0-9]/g,'');setVote(el,el.value,true)});el.addEventListener('blur',()=>el.value=R[+el.dataset.row][el.dataset.id]||0);el.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();setVote(el,(R[+el.dataset.row][el.dataset.id]||0)+(e.key==='ArrowUp'?1:-1))}});box.querySelectorAll('.step').forEach(btn=>bindStep(btn,el))});$('add').disabled=done||round>2||candidates().length>=7;$('undoRemove').hidden=done||!removedStack.length||candidates().length>=7;$('result').hidden=!msg;$('result').textContent=msg;update()}
-function update(){let s=state();updateHelp(s);if(warningRow>=0&&!candidates().some(c=>(R[warningRow][c.id]||0)===G[warningRow][1]))clearWarning();$('major').textContent=s.valid&&s.totals.blank<246?s.major:'–';G.forEach((g,i)=>{$('blank'+i).textContent=g[1]-votesum(R[i])});$('table').querySelectorAll('.pct').forEach(box=>{let el=box.querySelector('input'),i=+el.dataset.row,id=el.dataset.id,v=R[i][id]||0;box.querySelector('[data-delta="-1"]').disabled=done||v===0;box.querySelector('[data-delta="1"]').disabled=done;box.querySelector('[data-delta="1"]').dataset.full=String(v>=limit(i,id))});candidates().forEach(c=>{let v=s.totals[c.id],gap=s.major-v,hasVotes=s.totals.blank<246,met=hasVotes&&gap<=0;let cell=$('total-'+c.id);cell.className='outcome '+(!hasVotes?'idle':met?'success':'pending');cell.innerHTML=`<span class="number">${v}</span><span class="outcome-label">${!hasVotes?'–':met?'<span>Abs. Mehr</span><span>erreicht</span>':`<b>${gap}</b><span>${gap===1?'Stimme':'Stimmen'}</span><span>${gap===1?'fehlt':'fehlen'}</span>`}</span>`;cell.setAttribute('aria-label',c.name+': '+v+' Stimmen. '+(!hasVotes?'Noch keine Stimmen vergeben':met?'Absolutes Mehr erreicht':gap+' Stimmen fehlen zum absoluten Mehr'))});let reached=candidates().some(c=>s.totals[c.id]>=s.major)&&s.totals.blank<246;$('vote').disabled=done||!s.valid||s.totals.blank===246;$('vote').textContent='Wahlgang abschliessen';syncMobile()}
+function render(){clearTransfer();clearWarning();closeMajorHelp();stopHold();closeMobile();let a=active();$('round').textContent=done?'Wahl beendet':round+'. Wahlgang';$('table').dataset.count=a.length-1;$('table').style.minWidth=a.length>7?(48*(a.length-1)+94)+'px':'';$('table').innerHTML='<thead><tr><th>Fraktion</th>'+a.map(c=>`<th scope="col" title="${esc(c.name)}">${c.id==='blank'?avatar(c):`<div class="candidate-head">${avatar(c)}${!done&&a.length>2?`<button type="button" class="remove-candidate" data-remove="${esc(c.id)}" aria-label="${esc(c.name+' aus der Simulation entfernen')}" title="${esc(c.name+' entfernen')}">×</button>`:''}</div>`}${c.id==='blank'?'<span class="ballot-label">Leer /<br>ungültig</span>':(c.id==='k'?'<span class="desktop-party">Klopfen<wbr>stein</span><span class="mobile-party candidate-break">Klopfen<wbr>stein</span>':esc(c.short))}<span class="party">${c.id==='blank'?'':c.id==='s'?'SVP':c.id==='a'||c.id==='g'||c.id==='am'?'SVP':c.id==='k'?'Grüne':'Wild'}</span></th>`).join('')+'</tr></thead><tbody>'+G.map(([name,n,color],i)=>`<tr><th scope="row" style="--party:${color};--party-bg:${['#d2e2cf','#ccdcec','#f5e1ca','#d2e2cf','#ffc0bf','#e0ecd1','#e9eae8'][i]}">${name==='Fraktionslos'?'<span class="desktop-party">Fraktionsl.</span><span class="mobile-party" aria-label="Fraktionslos">Ohne Fr.</span>':name}<small>${n} Sitze</small></th>${a.map(c=>c.id==='blank'?`<td class="blank" id="blank${i}"></td>`:`<td><div class="pct"><button type="button" class="step" data-delta="-1" aria-label="${esc(name+' '+c.name+' eine Stimme weniger')}">−</button><input type="text" inputmode="numeric" maxlength="2" aria-label="${esc(name+' '+c.name+' Stimmen')}" data-row="${i}" data-id="${c.id}" value="${R[i][c.id]||0}" ${done?'disabled':''}><button type="button" class="step" data-delta="1" aria-label="${esc(name+' '+c.name+' eine Stimme mehr')}">+</button></div><button type="button" class="mobile-cell" data-row="${i}" data-id="${c.id}" aria-label="${esc(name+' · '+c.name+' Stimmen einstellen')}" aria-pressed="false" ${done?'disabled':''}>${R[i][c.id]||0}</button></td>`).join('')}</tr>`).join('')+'</tbody><tfoot><tr class="result-separator" aria-hidden="true"><td colspan="'+(a.length+1)+'"></td></tr><tr class="live"><th colspan="2" class="summarykey"><div class="majorcard"><div class="major-info"><span id="validCount">0 gültige Stimmen</span></div><span>Absolutes Mehr</span><strong id="major">–</strong></div></th>'+a.filter(c=>c.id!=='blank').map(c=>`<td id="total-${c.id}"></td>`).join('')+'</tr></tfoot>';$('table').querySelectorAll('.pct').forEach(box=>{let el=box.querySelector('input');el.addEventListener('focus',()=>el.select());el.addEventListener('input',()=>{el.value=el.value.replace(/[^0-9]/g,'');setVote(el,el.value,true)});el.addEventListener('blur',()=>el.value=R[+el.dataset.row][el.dataset.id]||0);el.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();setVote(el,(R[+el.dataset.row][el.dataset.id]||0)+(e.key==='ArrowUp'?1:-1))}});box.querySelectorAll('.step').forEach(btn=>bindStep(btn,el))});$('add').disabled=done||round>2||candidates().length>=7;$('undoRemove').hidden=done||!removedStack.length||candidates().length>=7;$('result').hidden=!msg;$('result').textContent=msg;update()}
+function update(){let s=state();updateHelp(s);if(warningRow>=0&&!candidates().some(c=>(R[warningRow][c.id]||0)===G[warningRow][1]))clearWarning();$('major').textContent=s.valid&&s.totals.blank<246?s.major:'–';G.forEach((g,i)=>{$('blank'+i).textContent=g[1]-votesum(R[i])});$('table').querySelectorAll('.pct').forEach(box=>{let el=box.querySelector('input'),i=+el.dataset.row,id=el.dataset.id,v=R[i][id]||0;box.querySelector('[data-delta="-1"]').disabled=done||v===0;box.querySelector('[data-delta="1"]').disabled=done;box.querySelector('[data-delta="1"]').dataset.full=String(v>=limit(i,id))});candidates().forEach(c=>{let v=s.totals[c.id],gap=s.major-v,hasVotes=s.totals.blank<246,met=hasVotes&&gap<=0;let cell=$('total-'+c.id);cell.className='outcome '+(!hasVotes?'idle':met?'success':'pending');cell.innerHTML=`<div class="outcome-card"><span class="number">${v}</span><span class="outcome-label">${!hasVotes?'–':met?'<span class="major-check" aria-hidden="true">✓</span><span>Absolutes</span><span>Mehr erreicht</span>':`<b>${gap}</b><span>${gap===1?'Stimme':'Stimmen'}</span><span>${gap===1?'fehlt':'fehlen'}</span>`}</span></div>`;cell.setAttribute('aria-label',c.name+': '+v+' Stimmen. '+(!hasVotes?'Noch keine Stimmen vergeben':met?'Absolutes Mehr erreicht':gap+' Stimmen fehlen zum absoluten Mehr'))});let reached=candidates().some(c=>s.totals[c.id]>=s.major)&&s.totals.blank<246;$('vote').disabled=done||!s.valid||s.totals.blank===246;$('vote').textContent='Wahlgang abschliessen';syncMobile()}
 function unusedHistory(){$('history').innerHTML=records.slice().reverse().map(r=>`<div class="record"><div class="recordhead"><span>${r.round}. Wahlgang</span><span>Mehr: ${r.major}</span></div><div class="chips">${r.items.map(c=>`<span>${esc(c.short)} <b>${c.v}</b>${c.id!=='blank'&&c.v<r.major?` <small style="display:inline">(−${r.major-c.v})</small>`:''}</span>`).join('')}</div><small>${esc(r.text)}</small></div>`).join('')}
 $('vote').onclick=()=>{let s=state();if(done||!s.valid||s.totals.blank===246)return;let a=candidates(),winner=a.find(c=>s.totals[c.id]>=s.major),out=[],text='Kein absolutes Mehr.';if(winner){done=true;text=winner.name+' gewählt.'}else{if(round>=2)out=a.filter(c=>s.totals[c.id]<10);if(round>=3&&!out.length&&a.length>1){let min=Math.min(...a.map(c=>s.totals[c.id])),low=a.filter(c=>s.totals[c.id]===min);if(low.length===1)out=low;else text+=' Gleichstand am Ende.'}if(out.length)text+=' Ausgeschieden: '+out.map(c=>c.short).join(', ')+'.'}records.push({round,major:s.major,text,items:active().map(c=>({...c,v:s.totals[c.id]}))});msg=text;if(!done){out.forEach(c=>{c.out=true;R.forEach(r=>delete r[c.id])});round++;R=G.map(()=>({}));removedStack=[];if(!candidates().length&&round>2){done=true;msg+=' Keine Kandidatur verbleibt.'}} $('extra').classList.remove('open');render();if(winner)showWinner(winner)};
 
 let mobileRow=-1,mobileId='';
-function closeMobile(){clearWarning();stopHold();mobileRow=-1;mobileId='';const editor=$('mobileEditor');editor.hidden=true;$('editorParking').appendChild(editor);$('table').querySelector('.mobile-editor-row')?.remove();$('table').querySelectorAll('.mobile-cell[aria-pressed=true]').forEach(b=>b.setAttribute('aria-pressed','false'));}
+function closeMobile(){clearTransfer();clearWarning();stopHold();mobileRow=-1;mobileId='';const editor=$('mobileEditor');editor.hidden=true;$('editorParking').appendChild(editor);$('table').querySelector('.mobile-editor-row')?.remove();$('table').querySelectorAll('.mobile-cell[aria-pressed=true]').forEach(b=>b.setAttribute('aria-pressed','false'));}
 function placeMobile(b){const row=b.closest('tr');let tr=$('table').querySelector('.mobile-editor-row');if(!tr){tr=document.createElement('tr');tr.className='mobile-editor-row';const td=document.createElement('td');td.colSpan=active().length+1;tr.appendChild(td);td.appendChild($('mobileEditor'));}if(row.nextElementSibling!==tr)row.after(tr);}
 function syncMobile(){
  const el=$('mobileValue'),c=candidates().find(c=>c.id===mobileId);
@@ -393,19 +479,29 @@ function mobileSet(n,keepEmpty=false){
  if(!desktop)return;
  setVote(desktop,n);if(!keepEmpty||$('mobileValue').value!=='')$('mobileValue').value=desktop.value;
 }
-$('table').addEventListener('click',e=>{const b=e.target.closest('.mobile-cell');if(!b||done)return;clearWarning();stopHold();if(mobileRow===+b.dataset.row&&mobileId===b.dataset.id){closeMobile();return;}mobileRow=+b.dataset.row;mobileId=b.dataset.id;placeMobile(b);$('mobileValue').value=String(R[mobileRow][mobileId]||0);syncMobile();positionPointer(b)});
+function mobileTarget(target){return target.closest('.mobile-cell')||target.closest('td')?.querySelector(':scope > .mobile-cell')}
+function openMobileCell(b){if(!b||done||b.disabled)return;if(mobileRow===+b.dataset.row&&mobileId===b.dataset.id)return;clearTransfer();clearWarning();stopHold();mobileRow=+b.dataset.row;mobileId=b.dataset.id;placeMobile(b);$('mobileValue').value=String(R[mobileRow][mobileId]||0);syncMobile();positionPointer(b)}
+// A stationary touch opens the editor regardless of how long it lasts.
+// Keep vertical scrolling available and ignore actual swipe gestures.
+let cellTouch=null;
+$('table').addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!e.isPrimary||!matchMedia('(max-width:600px)').matches)return;const b=mobileTarget(e.target);if(!b||done||b.disabled)return;cellTouch={id:e.pointerId,b,x:e.clientX,y:e.clientY};try{e.target.setPointerCapture(e.pointerId)}catch{}});
+$('table').addEventListener('pointermove',e=>{if(cellTouch?.id===e.pointerId&&Math.hypot(e.clientX-cellTouch.x,e.clientY-cellTouch.y)>14)cellTouch=null});
+$('table').addEventListener('pointercancel',e=>{if(cellTouch?.id===e.pointerId)cellTouch=null});
+$('table').addEventListener('pointerup',e=>{if(cellTouch?.id!==e.pointerId)return;const t=cellTouch;cellTouch=null;if(Math.hypot(e.clientX-t.x,e.clientY-t.y)>14)return;openMobileCell(t.b)});
+$('table').addEventListener('contextmenu',e=>{if(matchMedia('(max-width:600px)').matches&&mobileTarget(e.target)){e.preventDefault();if(cellTouch)openMobileCell(cellTouch.b)}});
+$('table').addEventListener('click',e=>{if(!matchMedia('(max-width:600px)').matches)return;const b=mobileTarget(e.target);if(!b||done)return;openMobileCell(b)});
 function positionPointer(b){const editor=$('mobileEditor'),r=editor.getBoundingClientRect(),cell=b.getBoundingClientRect();editor.style.setProperty('--pointer-x',Math.max(10,Math.min(r.width-10,cell.left+cell.width/2-r.left))+'px')}
 $('mobileClose').addEventListener('click',closeMobile);
 window.addEventListener('resize',()=>{const b=$('table').querySelector('.mobile-cell[aria-pressed=true]');if(b)positionPointer(b)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mobileId)closeMobile()});
-document.addEventListener('click',e=>{if(mobileId&&!e.target.closest('.mobile-cell,.mobile-editor'))closeMobile()});
+document.addEventListener('click',e=>{if(mobileId&&!e.target.closest('.mobile-editor')&&!(matchMedia('(max-width:600px)').matches&&mobileTarget(e.target)))closeMobile()});
 matchMedia('(max-width:600px)').addEventListener('change',closeMobile);
 $('mobileValue').addEventListener('focus',e=>e.target.select());
 $('mobileValue').addEventListener('input',e=>{e.target.value=e.target.value.replace(/[^0-9]/g,'');mobileSet(e.target.value,true)});
 $('mobileValue').addEventListener('blur',()=>{$('mobileValue').value=String(R[mobileRow]?.[mobileId]||0)});
 $('mobileValue').addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();mobileSet((R[mobileRow][mobileId]||0)+(e.key==='ArrowUp'?1:-1))}});
 for(const btn of [$('mobileMinus'),$('mobilePlus')]){
- const step=()=>{if(done||btn.disabled)return false;if(Number(btn.dataset.delta)>0&&btn.dataset.full==='true'){showWarning(mobileRow,true);return false}mobileSet((R[mobileRow][mobileId]||0)+Number(btn.dataset.delta));if(Number(btn.dataset.delta)>0&&btn.dataset.full==='true'){showWarning(mobileRow,true);return false}return !btn.disabled};
+ const step=()=>{if(done||btn.disabled)return false;if(Number(btn.dataset.delta)>0&&btn.dataset.full==='true'){showWarning(mobileRow,true);return false}mobileSet((R[mobileRow][mobileId]||0)+Number(btn.dataset.delta));if(Number(btn.dataset.delta)>0&&btn.dataset.full==='true')return false;return !btn.disabled};
  btn.addEventListener('pointerdown',e=>{if(e.button!==0||btn.disabled)return;e.preventDefault();stopHold();holdButton=btn;holdStart=performance.now();try{btn.setPointerCapture(e.pointerId)}catch{};if(!step()){stopHold();return}const repeat=()=>{if(holdButton!==btn||!step()){stopHold();return}holdTimer=setTimeout(repeat,performance.now()-holdStart>1100?45:85)};holdTimer=setTimeout(repeat,350)});
  btn.addEventListener('lostpointercapture',()=>{if(holdButton===btn)stopHold()});btn.addEventListener('contextmenu',e=>e.preventDefault());btn.addEventListener('click',e=>{if(e.detail===0&&!holdButton)step()});
 }
@@ -419,15 +515,61 @@ $('add').onclick=()=>{$('extra').classList.toggle('open');if($('extra').classLis
  $('winnerTitle').innerHTML='Gewählt ist <strong>'+esc(winner.name)+'</strong>.';
  $('winnerCongratulations').textContent='Wir gratulieren '+winner.name+' zur Wahl.';
  $('gamePage').hidden=true;$('winnerPage').hidden=false;
- $('winnerTitle').focus({preventScroll:true});window.scrollTo(0,0);
+ const heading=$('resultHeading');
+ if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
+ heading.focus({preventScroll:true});
+ // scrollIntoView also asks ancestor scrolling containers, including an iframe's host, to reveal the result.
+ const reveal=()=>{if(!$('winnerPage').hidden){$('winnerPage').scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});}};
+ reveal();
+ requestAnimationFrame(()=>{requestAnimationFrame(reveal);});
+ if(matchMedia('(max-width:600px)').matches)setTimeout(reveal,180);
+ // Optional host integration for cross-origin embeds that restrict ancestor scrolling.
+ if(window.parent!==window)window.parent.postMessage({type:'bundesratswahl:show-results',offset:88},'*');
 }
+let transferState=null;
+const transferFlashTimers=new Map();
+function clearTransfer(){
+ transferState=null;
+ $('mobileTransfer').hidden=true;$('desktopTransfer').hidden=true;
+ const row=$('table').querySelector('.desktop-transfer-row');
+ if(row){$('gamePage').insertBefore($('desktopTransfer'),document.querySelector('.matrix'));row.remove();}
+ for(const [el,t] of transferFlashTimers){clearTimeout(t);el.classList.remove('transfer-flash');}transferFlashTimers.clear();
+}
+function showTransfer(i,id,changes,holders){
+ clearWarning();
+ if(!transferState||transferState.row!==i||transferState.id!==id){clearTransfer();transferState={row:i,id,counts:new Map(),holders};}
+ const counts=transferState.counts;
+ for(const [donor,n] of changes){
+  counts.set(donor,(counts.get(donor)||0)+n);
+  const input=$('table').querySelector('input[data-row="'+i+'"][data-id="'+donor+'"]');
+  for(const el of [input?.closest('.pct'),$('table').querySelector('.mobile-cell[data-row="'+i+'"][data-id="'+donor+'"]')]){
+   if(!el)continue;clearTimeout(transferFlashTimers.get(el));el.classList.add('transfer-flash');transferFlashTimers.set(el,setTimeout(()=>{el.classList.remove('transfer-flash');transferFlashTimers.delete(el)},2000));
+  }
+ }
+ const mobile=matchMedia('(max-width:600px)').matches, box=$(mobile?'mobileTransfer':'desktopTransfer');
+ const total=sum([...counts.values()]),name=key=>C.find(c=>c.id===key)?.short||key;
+ const joinNames=items=>items.length<2?items.join(''):items.slice(0,-1).join(', ')+' und '+items[items.length-1];
+ const prefix=(G[i][0]==='Fraktionslos'?'Alle Stimmen der Fraktionslosen':'Alle '+G[i][0]+'-Stimmen')+' sind bereits an '+joinNames(transferState.holders)+' vergeben.';
+ const parts=[...counts.keys()].map(name);
+ box.textContent=prefix+' Deshalb werden nun '+joinNames(parts)+' Stimmen abgezogen.';
+ if(!mobile&&!box.closest('.desktop-transfer-row')){const row=$('blank'+i).closest('tr'),tr=document.createElement('tr'),td=document.createElement('td');tr.className='desktop-transfer-row';td.colSpan=active().length+1;tr.appendChild(td);td.appendChild(box);row.after(tr);}
+ box.hidden=false;
+}
+// Keep the notice during repeated edits of the same field; clear on selection change.
+function clearTransferOnOtherField(target){
+ if(!transferState||matchMedia('(max-width:600px)').matches)return;
+ const input=target.closest('.pct')?.querySelector('input');
+ if(input&&(+input.dataset.row!==transferState.row||input.dataset.id!==transferState.id))clearTransfer();
+}
+$('table').addEventListener('pointerdown',e=>clearTransferOnOtherField(e.target),true);
+$('table').addEventListener('focusin',e=>clearTransferOnOtherField(e.target));
 let warningRow=-1,warningTimer=null;
 function clearWarning(){clearTimeout(warningTimer);warningTimer=null;warningRow=-1;for(const id of ['desktopWarning','mobileWarning'])$(id).hidden=true;const wr=$('table').querySelector('.desktop-warning-row');if(wr){$('gamePage').insertBefore($('desktopWarning'),document.querySelector('.matrix'));wr.remove();}document.querySelectorAll('.blank.flash').forEach(x=>x.classList.remove('flash'))}
-function showWarning(i,mobile){if(i<0)return;clearWarning();warningRow=i;const box=$(mobile?'mobileWarning':'desktopWarning');const label=G[i][0]==='Fraktionslos'?'der Fraktionslosen':G[i][0]==='Grüne'?'der Grünen':'der '+G[i][0];box.textContent='Alle '+G[i][1]+' Stimmen '+label+' sind bereits dieser Kandidatur zugeteilt.';if(!mobile){const row=$('blank'+i)?.closest('tr');if(row){const tr=document.createElement('tr');tr.className='desktop-warning-row';const td=document.createElement('td');td.colSpan=active().length+1;tr.appendChild(td);td.appendChild(box);row.after(tr);}}box.hidden=false;$('blank'+i)?.classList.add('flash');warningTimer=setTimeout(clearWarning,4000)}
-function updateHelp(s){const n=246-s.totals.blank;const count=$('validCount');if(count)count.textContent=n+' gültige '+(n===1?'Stimme':'Stimmen');$('majorHelp').textContent=n===0?'Noch sind keine gültigen Stimmen vergeben. Leere und ungültige Wahlzettel zählen bei der Berechnung des absoluten Mehrs nicht mit.':'Von 246 Wahlzetteln sind '+n+' gültig. Leere und ungültige Wahlzettel zählen nicht mit. Das absolute Mehr beträgt deshalb '+s.major+' '+(s.major===1?'Stimme.':'Stimmen.');}
-let majorHelpTimer=null;
-function closeMajorHelp(){clearTimeout(majorHelpTimer);majorHelpTimer=null;$('majorHelp').hidden=true;$('majorInfo')?.setAttribute('aria-expanded','false')}
-$('majorInfo').addEventListener('click',e=>{const b=e.currentTarget;if(!$('majorHelp').hidden){closeMajorHelp();return} $('majorHelp').hidden=false;b.setAttribute('aria-expanded','true');clearTimeout(majorHelpTimer);majorHelpTimer=setTimeout(closeMajorHelp,8000);});
+function showWarning(i,mobile){if(i<0)return;clearTransfer();clearWarning();warningRow=i;const box=$(mobile?'mobileWarning':'desktopWarning');const label=G[i][0]==='Fraktionslos'?'der Fraktionslosen':G[i][0]==='Grüne'?'der Grünen':'der '+G[i][0];box.textContent='Alle '+G[i][1]+' Stimmen '+label+' sind bereits dieser Kandidatur zugeteilt.';if(!mobile){const row=$('blank'+i)?.closest('tr');if(row){const tr=document.createElement('tr');tr.className='desktop-warning-row';const td=document.createElement('td');td.colSpan=active().length+1;tr.appendChild(td);td.appendChild(box);row.after(tr);}}box.hidden=false;$('blank'+i)?.classList.add('flash');warningTimer=setTimeout(clearWarning,4000)}
+const electionRules='<p><strong>In diesem Tool sind die wichtigen Regeln bei Bundesratswahlen hinterlegt:</strong></p><ul><li>Die Vereinigte Bundesversammlung hat 246 Sitze und damit total 246 Stimmen.</li><li>Leere und ungültige Wahlzettel zählen bei der Berechnung des absoluten Mehrs nicht mit.</li><li>Das absolute Mehr: Die Hälfte der gültigen Stimmen, abgerundet auf eine ganze Zahl, plus eine Stimme.</li><li>In den ersten beiden Wahlgängen können neue Kandidaturen hinzukommen.</li><li>Ab dem zweiten Wahlgang scheidet aus, wer weniger als zehn Stimmen erhält.</li><li>Ab dem dritten Wahlgang scheidet zudem aus, wer am wenigsten Stimmen erhält. Bei Gleichstand bleiben die Betroffenen im Rennen.</li><li>Es wird so lange gewählt, bis jemand das absolute Mehr erreicht.</li></ul>';
+function updateHelp(s){const n=246-s.totals.blank;const count=$('validCount');if(count)count.textContent=n+' gültige '+(n===1?'Stimme':'Stimmen');const intro=n===0?'Noch sind keine gültigen Stimmen vergeben. Leere und ungültige Wahlzettel zählen bei der Berechnung des absoluten Mehrs nicht mit.':'Von 246 Wahlzetteln '+(n===1?'ist':'sind')+' im Moment '+n+' gültig. Leere und ungültige Wahlzettel zählen nicht mit. Das absolute Mehr beträgt deshalb '+s.major+' '+(s.major===1?'Stimme.':'Stimmen.');$('majorHelp').innerHTML='<p>'+intro+'</p>'+electionRules;}
+function closeMajorHelp(){$('majorHelp').hidden=true;$('majorInfo')?.setAttribute('aria-expanded','false')}
+$('majorInfo').addEventListener('click',e=>{const b=e.currentTarget;if(!$('majorHelp').hidden){closeMajorHelp();return} $('majorHelp').hidden=false;b.setAttribute('aria-expanded','true');});
 
 // A manual exclusion is a simulation choice, not a statutory elimination.
 $('table').addEventListener('click',e=>{
